@@ -1,16 +1,159 @@
-# Morphing-Rovers---Dilon-Latifaj
-# ESA morphing rovers optimisation challenge
+# Morphing Rovers – ESA SPOC2 Optimisation Challenge
 
-This code is a solution to the Optimisation challenge SPOC2 of the European Space Agency (https://optimise.esa.int/challenge/spoc-2-morphing-rovers/About).
+An optimisation project based on the European Space Agency's **SPOC2 Morphing Rovers Challenge**, focused on improving autonomous rover navigation, terrain adaptation, and morphological mode switching.
 
-Part of the solution that finished 2nd overall (team ML Actonauts).
+## Project Overview
 
-The pipeline of this repository now reaches a fitness of **1.6783** over the 30 scenarios, against 2.0211 for the
-submitted solution (lower is better).
+This project implements an optimisation pipeline for the ESA SPOC2 Morphing Rovers Challenge.
 
-## Set-up
+The objective is to develop an intelligent rover control system capable of navigating different terrain scenarios and reaching designated scientific samples as efficiently as possible.
 
-Dependencies are managed with [uv](https://docs.astral.sh/uv/) (Python 3.10 or above):
+The rover adapts to different terrain conditions by switching between four morphological modes. Its behaviour is optimised through machine learning, clustering, gradient-based optimisation, dynamic programming, and imitation learning.
+
+This repository is based on the solution developed by **ML Actonauts**, which achieved second place overall in the ESA challenge.
+
+The optimisation pipeline included in this repository achieves a fitness score of **1.6783 across 30 scenarios**, compared to 2.0211 achieved by the original submitted solution. Since lower fitness values indicate better performance, this represents an improvement in the overall optimisation results.
+
+**Challenge:** [ESA SPOC2 – Morphing Rovers](https://optimise.esa.int/challenge/spoc-2-morphing-rovers/About)
+
+## Challenge Objective
+
+The challenge involves controlling autonomous rovers operating across 30 different terrain scenarios.
+
+Each rover must navigate towards a designated sample while adapting its morphology and movement strategy to the surrounding terrain.
+
+The main objectives are:
+
+- Optimising four morphological modes to adapt to different terrain conditions.
+- Identifying efficient navigation paths towards scientific samples.
+- Finding optimal heading offsets for individual scenarios.
+- Learning effective steering strategies.
+- Optimising morphological mode-switching decisions.
+- Minimising the overall fitness score across all scenarios.
+
+## Optimisation Approach
+
+The optimisation pipeline consists of several interconnected stages.
+
+### 1. Terrain Analysis and Clustering
+
+Terrain patches encountered along the rover's straight-line paths are analysed using a pretrained convolutional autoencoder.
+
+The autoencoder extracts compact representations of terrain characteristics, which are subsequently grouped into four clusters.
+
+Each cluster represents a different terrain category and is associated with one of the rover's four morphological modes.
+
+### 2. Morphological Mask Optimisation
+
+A separate morphological mask is optimised for each terrain cluster.
+
+Gradient ascent is used to improve the rover's velocity function by adjusting the mask configurations.
+
+The masks are then refined through an iterative process in which terrain patches are reassigned to the mode that provides the highest velocity.
+
+### 3. Navigation and Heading Optimisation
+
+Moving directly towards the target is not necessarily the fastest navigation strategy.
+
+Instead, the rover can maintain a constant heading angle relative to the target, producing spiral-like trajectories that may allow it to travel over more favourable terrain.
+
+The optimal heading offset for each scenario is determined through an iterative search process.
+
+### 4. Steering Optimisation
+
+The rover uses a neural network to determine its steering behaviour.
+
+Two steering approaches are supported:
+
+- **Wired steering:** The steering direction is directly connected to the network input.
+- **Learned steering:** The network learns steering behaviour through imitation learning, using expert strategies as reference decisions.
+
+The learned approach allows the rover to follow more complex trajectories that cannot be represented through simple wired steering.
+
+### 5. Morphological Mode Switching
+
+The rover can switch between its four morphological modes depending on the terrain beneath it.
+
+However, switching modes introduces a restriction: after switching, the rover must remain in the selected mode for nine simulation steps.
+
+Dynamic programming is used to determine efficient mode-switching schedules along the rover's route.
+
+The neural network is then trained using imitation learning and a DAgger-style approach to reproduce these decisions.
+
+## Results
+
+The best optimisation run achieved a fitness score of **1.6783 across all 30 scenarios**.
+
+| Metric | Result |
+|---|---:|
+| Total scenarios | 30 |
+| Morphological modes | 4 |
+| Best fitness score | 1.6783 |
+| Original submitted fitness | 2.0211 |
+| Samples reached | 28/30 |
+
+A lower fitness score indicates better overall performance.
+
+The best result was obtained from three different optimisation seeds, with fitness scores of 1.6783, 1.6818, and 1.6886.
+
+## Visualisations
+
+### Optimised Rover Morphological Masks
+
+The following visualisation shows the four optimised morphological masks used by the rover to adapt to different terrain conditions.
+
+![Optimised Rover Masks](assets/rover-masks.png)
+
+### Rover Trajectories Across 30 Scenarios
+
+The following visualisation illustrates the rover's optimised trajectories across the 30 challenge scenarios.
+
+![Rover Trajectories](assets/rover-trajectories.png)
+
+## Technologies and Methods
+
+**Programming Language**
+- Python 3.10+
+
+**Libraries and Tools**
+- NumPy
+- PyTorch
+- Matplotlib
+- ImageIO
+- uv
+- YAML
+
+**Machine Learning and Optimisation Techniques**
+- Convolutional Autoencoders
+- Clustering
+- Gradient Ascent
+- Dynamic Programming
+- Imitation Learning
+- DAgger
+- Neural Networks
+- Iterative Optimisation
+
+## Installation
+
+### Requirements
+
+- Python 3.10 or newer
+- Git
+- uv package manager
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/Morphing-Rovers---Dilon-Latifaj.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
+cd Morphing-Rovers---Dilon-Latifaj
+```
+
+### 3. Install Dependencies
 
 ```bash
 uv sync
@@ -18,81 +161,132 @@ uv sync
 
 ## Usage
 
-The whole optimisation runs with a single command, configured by one file holding the parameters of every step
-([`configs/default.yml`](configs/default.yml)):
+Run the complete optimisation pipeline using the default configuration:
 
 ```bash
 uv run morphing-rovers run -c configs/default.yml
-# any value can be overridden from the command line
+```
+
+The optimisation process is controlled through the configuration file:
+
+```text
+configs/default.yml
+```
+
+Individual configuration parameters can also be overridden directly from the command line:
+
+```bash
 uv run morphing-rovers run -c configs/default.yml -s output_dir=runs/test -s imitation.n_runs=1
 ```
 
-1. **Masks** of the 4 rover modes. The terrain patches a rover drives over when heading straight for its sample
-   are encoded by a convolutional autoencoder (a pretrained one is in `artifacts/autoencoder.pt`) and clustered.
-   One mask is fitted per cluster by gradient ascent on the velocity function, then the masks are refined by
-   reassigning each patch to its fastest mask and refitting them. Set `masks.from_chromosome` to reuse the masks
-   of an existing chromosome instead. They are then refined on the routes of the rover, by alternating the fastest
-   switching schedule and the time spent in each mode (the mean of 1 / velocity, each scenario counting the same).
-2. **Heading offsets**. Heading straight for the sample is not the fastest way there: a rover keeping a constant
-   angle from the sample spirals into it, over a different terrain. The best angle of each scenario is searched
-   on the fastest switching schedule of each candidate, by alternating with the refinement of the masks (`offsets`
-   section). Candidates leaving the map are scored like the simulator scores them, which rules them out.
-3. **Steering**. Heading for the sample is a linear function of an input of the network, so by default it is wired
-   into the network, on a hidden channel kept apart from training (`steering: wired`). The offsets are wired too:
-   the first view tells the scenario apart, and a code solved in closed form from it is latched in the recurrent
-   channel. With `steering: learned`, the network imitates the experts instead: the rover drives with its current
-   network while an expert gives the steering it should have taken, heading for the sample or following an arc for
-   the scenarios listed in `imitation.radius_factors`, on an increasing number of simulation steps per scenario.
-   Arcs need learned steering, as following them is not a function a wired network can compute.
-4. **Switching**. A rover can only morph into the best mode for the terrain under it, and doing so locks that mode
-   for 9 steps, which may not be worth it depending on the terrain ahead. Dynamic programming over each route gives
-   the fastest schedule, and the switch output of the network imitates it, DAgger-style: it is fitted to the
-   decisions met in its own rollouts, each weighted by the steps at stake.
+## Additional Commands
 
-The run writes `config.yml`, `heading_offsets.json`, `masks.npy`, `switching.csv` (and `history.csv` with
-`steering: learned`), `best_chromosome.npy` and `submission.json` to `output_dir`.
+### Evaluate an Existing Chromosome
 
-With [just](https://just.systems), `just solve` runs the same optimisation and copies the result to `solution.json`
-at the root of the repository (extra arguments go to the command line, e.g. `just solve -s imitation.n_runs=1`).
-`just export` writes `solution.json` from the best chromosome saved so far, which also works on an interrupted run.
-
-Other commands:
+Evaluate the performance of a previously optimised chromosome:
 
 ```bash
-uv run morphing-rovers evaluate artifacts/chromosomes/chromosome_2.0211.npy [--scenarios 0 5] [--plot]
+uv run morphing-rovers evaluate artifacts/chromosomes/chromosome_2.0211.npy
+```
+
+Evaluate selected scenarios:
+
+```bash
+uv run morphing-rovers evaluate artifacts/chromosomes/chromosome_2.0211.npy --scenarios 0 5
+```
+
+Generate evaluation plots:
+
+```bash
+uv run morphing-rovers evaluate artifacts/chromosomes/chromosome_2.0211.npy --plot
+```
+
+### Submit a Solution
+
+Generate a submission file from an optimised chromosome:
+
+```bash
 uv run morphing-rovers submit runs/default/best_chromosome.npy -o submission.json --name my-submission
-# fitness of single scenarios on each arc of the config's `sweep` section, driven by the fastest switching
-# schedule, to choose `imitation.radius_factors`
+```
+
+### Run a Parameter Sweep
+
+Evaluate different trajectory configurations to identify suitable heading strategies:
+
+```bash
 uv run morphing-rovers sweep -c configs/default.yml -s sweep.scenarios=null
 ```
 
-`artifacts/chromosomes` holds three trained chromosomes: `chromosome_2.0211.npy` (the submitted one),
-`chromosome_2.0469.npy` and `chromosome_1.6783.npy`, the best of three seeds of the default config with 32 rounds of
-switching (1.6783, 1.6818, 1.6886), which all reach 28 of the 30 samples.
+### Export an Existing Solution
 
-## Code layout
-
-| Module | Content |
-| --- | --- |
-| `udp.py` | Challenge simulation and fitness, identical to the official evaluation code |
-| `chromosome.py` | Split, assemble, save and load chromosomes, wired steering and heading offsets |
-| `masks.py`, `autoencoder.py` | Mode views along the straight paths, autoencoder, clustering, mask fitting |
-| `routes.py` | Routes driven by the rover, fast simulation along them, fastest switching schedule and offset search |
-| `experts.py`, `imitation.py` | Expert steering (straight line, arc, heading offset) and imitation learning of both network outputs |
-| `pipeline.py`, `config.py`, `cli.py` | End-to-end optimisation, its configuration and the command line |
-| `submission.py` | Submission file for the ESA optimise platform |
-
-## Tests
+Export the best chromosome saved during an optimisation run:
 
 ```bash
-uv run pytest                 # ~1.5 min
-uv run pytest -m "not slow"   # skips the full 30-scenario evaluations
+just export
 ```
 
-## Rovers' optimized maskss (fitness 1.6783):
+## Project Structure
 
-![ESA Morphing Rovers](images/rovers_masks.png)
+```text
+Morphing-Rovers---Dilon-Latifaj/
+│
+├── artifacts/
+│   ├── autoencoder.pt
+│   └── chromosomes/
+│       ├── chromosome_2.0211.npy
+│       ├── chromosome_2.0469.npy
+│       └── chromosome_1.6783.npy
+│
+├── configs/
+│   └── default.yml
+│
+├── assets/
+│   ├── rover-masks.png
+│   └── rover-trajectories.png
+│
+├── morphing_rovers/
+│   ├── udp.py
+│   ├── chromosome.py
+│   ├── masks.py
+│   ├── autoencoder.py
+│   ├── routes.py
+│   ├── experts.py
+│   ├── imitation.py
+│   ├── pipeline.py
+│   ├── config.py
+│   ├── cli.py
+│   └── submission.py
+│
+├── tests/
+├── pyproject.toml
+├── uv.lock
+└── README.md
+```
 
-## Trajectories for the 30 scenarios (fitness 1.6783):
+## Testing
 
-![ESA Morphing Rovers](images/trajectories.png)
+Run all tests:
+
+```bash
+uv run pytest
+```
+
+Run tests without the slower full 30-scenario evaluations:
+
+```bash
+uv run pytest -m "not slow"
+```
+
+## Acknowledgements
+
+This project is based on the work of **ML Actonauts**, whose solution achieved second place overall in the European Space Agency's SPOC2 Morphing Rovers Challenge.
+
+The original implementation and optimisation pipeline provided the foundation for this project.
+
+Special thanks to the European Space Agency for organising the challenge and providing the opportunity to explore optimisation and autonomous rover control.
+
+---
+
+**Project:** Morphing Rovers – ESA SPOC2 Optimisation Challenge  
+**Author:** Dilon Latifaj  
+**Repository:** Morphing-Rovers---Dilon-Latifaj
