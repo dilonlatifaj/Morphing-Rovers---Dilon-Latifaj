@@ -100,15 +100,15 @@ The best result was obtained from three different optimisation seeds, with fitne
 
 ### Optimised Rover Morphological Masks
 
-The following visualisation shows the four optimised morphological masks used by the rover to adapt to different terrain conditions.
+The following visualisation shows the four optimised morphological masks used by the rover.
 
-![Optimised Rover Masks](assets/rover-masks.png)
+![Optimised Rover Masks](images/rovers_masks.png)
 
 ### Rover Trajectories Across 30 Scenarios
 
-The following visualisation illustrates the rover's optimised trajectories across the 30 challenge scenarios.
+The following visualisation illustrates the optimised rover trajectories across all 30 challenge scenarios.
 
-![Rover Trajectories](assets/rover-trajectories.png)
+![Rover Trajectories](images/trajectories.png)
 
 ## Technologies and Methods
 
